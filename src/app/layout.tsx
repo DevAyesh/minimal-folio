@@ -1,7 +1,7 @@
 import { Cat } from "@/components/Cat";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-
+import { ThemeProvider } from "next-themes";
 import { owner, site, cat } from "@/data/profile";
 import { Shell } from "@/components/Shell";
 
@@ -18,14 +18,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       className={GeistSans.variable + " " + GeistMono.variable}
     >
       <body>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        <Shell />
-        <main id="main" tabIndex={-1}>
-          {children}
-          {cat && <Cat />}
-        </main>
+        <ThemeProvider>
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          <Shell />
+          <main id="main" tabIndex={-1}>
+            {children}
+            {cat && <Cat />}
+          </main>
+        </ThemeProvider>
       </body>
     </html>
   );
