@@ -54,3 +54,4 @@ export const history: Record<string, Entry[]> = {
   certifications: [],
   recommendations: [],
 };
+export const pages = ["", "contact"];
