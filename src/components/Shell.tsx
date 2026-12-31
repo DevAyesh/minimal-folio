@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import dynamic from "next/dynamic";
 import {
   Monitor,
   Sun,
@@ -15,23 +16,54 @@ import {
   ArrowUpRight,
   Mail,
   Download,
+  MousePointer2,
 } from "lucide-react";
 import { owner, github, email, linkedin, cv, pages } from "@/data/profile";
 import { projects } from "@/data/projects";
 import { Copy, Modal, copyEmail } from "./Tools";
+const Typing = dynamic(() => import("./Typing"));
 const themes = [
   ["system", Monitor],
   ["light", Sun],
   ["dark", Moon],
 ] as const;
+const steps = [
+  ["intro", "Introduction", "Start with a little about me and what I build."],
+  [
+    "projects",
+    "Featured projects",
+    "Open a project to explore its design and code.",
+  ],
+  [
+    "stack",
+    "Technology stack",
+    "Explore the languages, frameworks and tools I use most.",
+  ],
+  [
+    "github",
+    "GitHub activity",
+    "Explore my recent contributions and public repositories.",
+  ],
+  ["contact", "Contact", "Copy my email or reach me on LinkedIn."],
+];
 const noop = () => () => {};
-type Tool = "menu" | "search" | "";
+const stored = () => {
+  try {
+    return !localStorage.getItem("tour-v1");
+  } catch {
+    return false;
+  }
+};
+type Tool = "menu" | "search" | "typing" | "tour" | "";
 export function Shell() {
   const { theme, setTheme, resolvedTheme, systemTheme } = useTheme(),
     path = usePathname(),
     router = useRouter();
   const [tool, open] = useState<Tool>(""),
+    [step, go] = useState(0),
+    [dismissed, dismiss] = useState(false),
     [message, notify] = useState("");
+  const first = useSyncExternalStore(noop, stored, () => false);
   // The server cannot read next-themes' saved preference. Keep the first
   // browser render in sync, then expose the selected button after hydration.
   const selectedTheme = useSyncExternalStore(
@@ -39,6 +71,7 @@ export function Shell() {
     () => theme,
     () => undefined,
   );
+  const offer = first && !dismissed && path === "/" && !tool;
   function changeTheme(next: string, button?: HTMLButtonElement) {
     const target = next === "system" ? systemTheme : next;
     if (
@@ -73,8 +106,21 @@ export function Shell() {
       }
     });
   }
+  function remember() {
+    dismiss(true);
+    try {
+      localStorage.setItem("tour-v1", "done");
+    } catch {}
+  }
   function close() {
+    if (offer) remember();
     open("");
+  }
+  function tour() {
+    remember();
+    go(0);
+    if (path !== "/") router.push("/");
+    open("tour");
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -85,14 +131,24 @@ export function Shell() {
       )
         return;
       const key = e.key.toLowerCase();
-      if (key === "k" && (e.altKey || e.ctrlKey || e.metaKey)) {
+      if (
+        (key === "k" && (e.altKey || e.ctrlKey || e.metaKey)) ||
+        (key === "j" && e.altKey)
+      ) {
         e.preventDefault();
-        open("search");
+        open(key === "k" ? "search" : "typing");
       }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
+  useEffect(() => {
+    if (tool !== "tour" || path !== "/") return;
+    const el = document.getElementById(steps[step][0]);
+    el?.classList.add("spot");
+    el?.scrollIntoView({ block: "center" });
+    return () => el?.classList.remove("spot");
+  }, [tool, step, path]);
   useEffect(() => {
     if (message) {
       const t = setTimeout(() => notify(""), 2200);
@@ -145,6 +201,12 @@ export function Shell() {
         <button onClick={() => open("search")}>
           Quick search <kbd>Alt</kbd> + <kbd>K</kbd>
         </button>
+        <button onClick={() => open("typing")}>
+          Typing test <kbd>Alt</kbd> + <kbd>J</kbd>
+        </button>
+        <button onClick={tour}>
+          Take a tour <MousePointer2 />
+        </button>
       </div>
       <div className="themes" role="group" aria-label="Theme">
         {themes.map(([t, Icon]) => (
@@ -182,6 +244,8 @@ export function Shell() {
       t + " theme",
       () => changeTheme(t),
     ]),
+    ["Typing test", () => open("typing")],
+    ["Portfolio tour", tour],
   ];
   if (cv) commands.push(["Download CV", () => location.assign(cv)]);
   return (
@@ -219,6 +283,45 @@ export function Shell() {
       {tool === "search" && (
         <Modal label="Quick search" close={close}>
           <Palette commands={commands} close={close} />
+        </Modal>
+      )}
+      {tool === "typing" && (
+        <Modal label="Typing test" close={close}>
+          <Typing />
+        </Modal>
+      )}
+      {offer && (
+        <Modal label="Want a quick tour?" kind="offer" close={close}>
+          <MousePointer2 />
+          <h2>Want a quick tour?</h2>
+          <p>Explore my projects, stack and GitHub activity.</p>
+          <button className="primary" data-first onClick={tour}>
+            Show me around
+          </button>
+          <button onClick={close}>No thanks</button>
+        </Modal>
+      )}
+      {tool === "tour" && path === "/" && (
+        <Modal
+          kind={step >= 3 ? "tour upper" : "tour"}
+          label="Portfolio tour"
+          close={close}
+        >
+          <h2>
+            {step + 1}/5 · {steps[step][1]}
+          </h2>
+          <p>{steps[step][2]}</p>
+          <button onClick={close}>Skip</button>
+          <button disabled={!step} onClick={() => go(step - 1)}>
+            Previous
+          </button>
+          <button
+            data-first
+            className="primary"
+            onClick={() => (step === steps.length - 1 ? close() : go(step + 1))}
+          >
+            {step === steps.length - 1 ? "Finish" : "Next"}
+          </button>
         </Modal>
       )}
     </>
