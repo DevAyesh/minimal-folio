@@ -47,9 +47,23 @@ const steps = [
   ["contact", "Contact", "Copy my email or reach me on LinkedIn."],
 ];
 const noop = () => () => {};
+function subscribeIntro(update: () => void) {
+  window.addEventListener("intro-end", update);
+  return () => window.removeEventListener("intro-end", update);
+}
 const stored = () => {
   try {
-    return !localStorage.getItem("tour-v1");
+    if (
+      process.env.NODE_ENV === "development" &&
+      ["newyear", "standard"].includes(
+        new URLSearchParams(location.search).get("intro") ?? "",
+      )
+    )
+      return false;
+    return (
+      !document.documentElement.dataset.opening &&
+      !localStorage.getItem("tour-v1")
+    );
   } catch {
     return false;
   }
@@ -63,7 +77,7 @@ export function Shell() {
     [step, go] = useState(0),
     [dismissed, dismiss] = useState(false),
     [message, notify] = useState("");
-  const first = useSyncExternalStore(noop, stored, () => false);
+  const first = useSyncExternalStore(subscribeIntro, stored, () => false);
   // The server cannot read next-themes' saved preference. Keep the first
   // browser render in sync, then expose the selected button after hydration.
   const selectedTheme = useSyncExternalStore(

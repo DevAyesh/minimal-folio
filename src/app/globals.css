@@ -993,3 +993,150 @@ body:has(dialog:not(.tour)[open]) {
   }
 }
 
+.intro-replay {
+  position: fixed;
+  z-index: 9;
+  bottom: 16px;
+  right: 16px;
+  padding: 12px 16px;
+  font: 12px/1.5 var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.intro-replay:hover {
+  background: var(--soft);
+}
+@media (max-width: 1299px) {
+  .intro-replay {
+    position: absolute;
+    inset: 16px auto auto 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    z-index: 1;
+  }
+}
+@media (max-width: 1023px) {
+  .intro-replay {
+    top: 68px;
+  }
+  body:has(.intro-replay) main:has(> .home) {
+    padding-top: 80px;
+  }
+}
+body:has(.opening[open]) .intro-replay {
+  visibility: hidden;
+}
+/* Cover the first paint only while the initial homepage hydrates. */
+html[data-opening="pending"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  pointer-events: none;
+}
+dialog.opening {
+  animation: none;
+  position: fixed;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font: 12px/1.5 var(--mono);
+  --unit: min(1.245vw, 20px, 4.1667dvh);
+}
+.opening::backdrop {
+  background: transparent;
+}
+.opening canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.opening::before,
+.opening::after {
+  content: "";
+  position: absolute;
+  width: 34vw;
+  height: 34vh;
+  top: 0;
+  right: 0;
+  background: radial-gradient(circle, var(--dot) 1.2px, transparent 1.6px) 0 0 /
+    var(--pitch) var(--pitch);
+  mask-image: radial-gradient(ellipse at top right, black, transparent 70%);
+}
+.opening::after {
+  inset: auto auto 0 0;
+  transform: rotate(180deg);
+}
+.opening > div {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0;
+  white-space: nowrap;
+}
+.intensity {
+  display: flex;
+  justify-content: space-between;
+  width: calc(var(--unit) * 53);
+  top: calc(50% + var(--unit) * 6 + 16px);
+  color: var(--body);
+}
+.intensity span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.intensity i {
+  width: 0.85em;
+  height: 0.85em;
+  background: var(--fg);
+  border-radius: 2px;
+}
+.greeting {
+  opacity: 0;
+  bottom: calc(50% + var(--unit) * 4.76 + 16px);
+  font-size: clamp(14px, 1.9vw, 32px);
+  letter-spacing: 0.23em;
+  text-indent: 0.23em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.greeting small {
+  position: absolute;
+  top: calc(100% + var(--unit) * 9.52 + 32px);
+  left: 0;
+  width: 100%;
+  text-transform: none;
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--body);
+}
+.opening button {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 16px;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.opening button:hover,
+.opening button:focus-visible {
+  color: var(--fg);
+  background: var(--soft);
+}
+@media (max-width: 799px) {
+  dialog.opening {
+    --unit: min(1.717vw, 4.1667dvh);
+    font-size: 11px;
+  }
+}
+
