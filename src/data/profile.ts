@@ -54,4 +54,6 @@ export const history: Record<string, Entry[]> = {
   certifications: [],
   recommendations: [],
 };
-export const pages = ["", "contact"];
+export const sections = ["projects"];
+export const visible = sections.filter((s) => history[s]?.length ?? true);
+export const pages = ["", ...visible, "contact"];

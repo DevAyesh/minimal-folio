@@ -1,5 +1,6 @@
+import Link from "next/link";
 import Image from "next/image";
-import { Contact, Social } from "@/components/Content";
+import { Collection, Contact, Social } from "@/components/Content";
 import { owner, github, linkedin, intro } from "@/data/profile";
 export default function Home() {
   return (
@@ -35,6 +36,13 @@ export default function Home() {
           <Social />
         </div>
       </div>
+      <section id="projects">
+        <div className="heading">
+          <h2>01 — projects</h2>
+          <Link href="/projects">all projects →</Link>
+        </div>
+        <Collection compact />
+      </section>{" "}
       <footer>
         <Contact />
       </footer>

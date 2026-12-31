@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { Check, Copy as Icon, X } from "lucide-react";
-
+import Image from "next/image";
 import { email } from "@/data/profile";
 export async function copyEmail() {
   try {
@@ -69,5 +69,24 @@ export function Modal({
         {children}
       </div>
     </dialog>
+  );
+}
+export function Preview({ src, alt }: { src: string; alt: string }) {
+  const [open, set] = useState(false);
+  return (
+    <>
+      <button
+        className="preview"
+        aria-label="Enlarge screenshot"
+        onClick={() => set(true)}
+      >
+        <Image src={src} width={624} height={360} alt={alt} />
+      </button>
+      {open && (
+        <Modal kind="lightbox" label={alt} close={() => set(false)}>
+          <Image src={src} width={1500} height={900} alt={alt} />
+        </Modal>
+      )}
+    </>
   );
 }
