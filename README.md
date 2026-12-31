@@ -15,6 +15,20 @@ npm run dev -- -p 3210 -H 127.0.0.1
 
 Open http://127.0.0.1:3210. Stop any existing preview on this port first or choose another. For production, use `npm run build` followed by `npm start -- -p 3210 -H 127.0.0.1`. No credentials are required.
 
+## Preview the homepage animations
+
+With the development server running, open a preview on your chosen port.
+
+| URL path | What plays |
+| --- | --- |
+| `/?intro=newyear` | The 2027 greeting followed by Quiet Rockets |
+| `/?intro=standard` | The contribution wave and DEVAYESH lettering |
+| `/?intro=off` | The homepage without either animation |
+
+Refresh to replay the intro. Returning home through site navigation skips it. Press Escape or tap the intro to skip, and use the pause button to stop the homepage fireworks. Reduced motion disables automatic playback.
+
+Production ignores preview parameters. The New Year sequence runs from midnight on January 1 until midnight on January 5, 2027, in Asia/Colombo. Edit the dates, timing and colors in [src/lib/intro.ts](src/lib/intro.ts).
+
 ## Editing
 
 - Edit identity, introduction, social links, education, employment, blog entries and the optional cat flag in `src/data/profile.ts`. Keep entries newest first. Add a PDF under public and set cv to its root-relative URL.
@@ -27,7 +41,6 @@ Open http://127.0.0.1:3210. Stop any existing preview on this port first or choo
 
 GitHub Actions runs lint, type checks, unit tests, a production build and browser tests on pushes and pull requests. To run the same checks locally, use the following commands.
 
-
 ```sh
 npm run lint
 npm run typecheck
@@ -36,6 +49,8 @@ npm run build
 npx playwright install firefox webkit
 npm run e2e
 ```
+
+If port 3210 is reserved, select a free port for the production test server. For example, in PowerShell run `$env:PLAYWRIGHT_PORT = "4330"` before `npm run e2e`. Use a different port from the development server so Playwright tests the production build.
 
 Run build and typecheck sequentially because both manage .next/types. Browser tests use installed Google Chrome and Playwright Firefox and WebKit. Install required platform libraries for those engines. WEBKIT_PATH can point to a local executable. Tests start a production server on port 3210 if needed. With that server running, use `node tests/capture.cjs` and `node tests/states.cjs` for portfolio captures. The --reference option on capture.cjs visits the external reference. Private captures live under .qa and must stay outside public and version control.
 
