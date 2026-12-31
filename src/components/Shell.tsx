@@ -1,8 +1,8 @@
 "use client";
 import { useHomeSection } from "./useHomeSection";
 import { linkProps } from "@/lib/links";
-import { useEffect, useState, useSyncExternalStore } from "react";
-
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { QuietRockets } from "./QuietRockets";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -284,6 +284,11 @@ export function Shell() {
           <Menu />
         </button>
       </header>
+      {path === "/" && (
+        <Suspense fallback={null}>
+          <QuietRockets />
+        </Suspense>
+      )}
       {message && (
         <div className="toast" role="status">
           {message}

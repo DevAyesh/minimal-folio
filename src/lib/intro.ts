@@ -10,7 +10,16 @@ export const introConfig = {
   fade: 600,
   accent: { light: "#008568", dark: "#34d399" },
   particles: 36,
+  rockets: {
+    delay: 500,
+    cycle: 8000,
+    ascent: 980,
+    burst: 1480,
+    particles: 48,
+    gold: { light: "#ad7926", dark: "#e9bd66" },
+  },
 };
+
 export type IntroMode = keyof typeof introConfig.duration;
 
 export function introMode(
