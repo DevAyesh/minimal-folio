@@ -1,11 +1,11 @@
 "use client";
 import { useHomeSection } from "./useHomeSection";
 import { linkProps } from "@/lib/links";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   Monitor,
@@ -17,19 +17,21 @@ import {
   Download,
 } from "lucide-react";
 import { owner, github, email, linkedin, cv, pages } from "@/data/profile";
-
-import { Copy, Modal } from "./Tools";
+import { projects } from "@/data/projects";
+import { Copy, Modal, copyEmail } from "./Tools";
 const themes = [
   ["system", Monitor],
   ["light", Sun],
   ["dark", Moon],
 ] as const;
 const noop = () => () => {};
-type Tool = "menu" | "";
+type Tool = "menu" | "search" | "";
 export function Shell() {
   const { theme, setTheme, resolvedTheme, systemTheme } = useTheme(),
-    path = usePathname();
-  const [tool, open] = useState<Tool>("");
+    path = usePathname(),
+    router = useRouter();
+  const [tool, open] = useState<Tool>(""),
+    [message, notify] = useState("");
   // The server cannot read next-themes' saved preference. Keep the first
   // browser render in sync, then expose the selected button after hydration.
   const selectedTheme = useSyncExternalStore(
@@ -74,6 +76,29 @@ export function Shell() {
   function close() {
     open("");
   }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.closest("input,textarea,select") ||
+          e.target.isContentEditable)
+      )
+        return;
+      const key = e.key.toLowerCase();
+      if (key === "k" && (e.altKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        open("search");
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  useEffect(() => {
+    if (message) {
+      const t = setTimeout(() => notify(""), 2200);
+      return () => clearTimeout(t);
+    }
+  }, [message]);
   const section = useHomeSection(path === "/");
   function current(slug: string) {
     if (path === "/" && tool !== "menu")
@@ -116,6 +141,11 @@ export function Shell() {
           Contact <Mail />
         </Link>
       </div>
+      <div className="actions">
+        <button onClick={() => open("search")}>
+          Quick search <kbd>Alt</kbd> + <kbd>K</kbd>
+        </button>
+      </div>
       <div className="themes" role="group" aria-label="Theme">
         {themes.map(([t, Icon]) => (
           <button
@@ -137,6 +167,23 @@ export function Shell() {
       </div>
     </nav>
   );
+  const commands: [string, () => void][] = [
+    ...pages.map((p): [string, () => void] => [
+      p || "Home",
+      () => router.push("/" + p),
+    ]),
+    ...projects.map((p): [string, () => void] => [
+      p.title,
+      () => router.push("/projects/" + p.slug),
+    ]),
+    ["Copy email", async () => notify(await copyEmail())],
+    ["Open GitHub", () => window.open(github, "_blank", "noopener,noreferrer")],
+    ...themes.map(([t]): [string, () => void] => [
+      t + " theme",
+      () => changeTheme(t),
+    ]),
+  ];
+  if (cv) commands.push(["Download CV", () => location.assign(cv)]);
   return (
     <>
       <aside>{nav}</aside>
@@ -159,11 +206,88 @@ export function Shell() {
           <Menu />
         </button>
       </header>
+      {message && (
+        <div className="toast" role="status">
+          {message}
+        </div>
+      )}
       {tool === "menu" && (
         <Modal label="Navigation" kind="menu" close={close}>
           {nav}
         </Modal>
       )}
+      {tool === "search" && (
+        <Modal label="Quick search" close={close}>
+          <Palette commands={commands} close={close} />
+        </Modal>
+      )}
+    </>
+  );
+}
+function Palette({
+  commands,
+  close,
+}: {
+  commands: [string, () => void][];
+  close: () => void;
+}) {
+  const [q, search] = useState(""),
+    [i, select] = useState(0);
+  const items = commands.filter(([s]) =>
+    s.toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  function run(index: number) {
+    if (items[index]) {
+      close();
+      items[index][1]();
+    }
+  }
+  useEffect(() => {
+    document.getElementById("item" + i)?.scrollIntoView({ block: "nearest" });
+  }, [i, q]);
+  return (
+    <>
+      <h2>Quick search</h2>
+      <input
+        name="search"
+        aria-label="Search pages and actions"
+        role="combobox"
+        aria-expanded
+        aria-controls="results"
+        aria-activedescendant={items.length ? "item" + i : undefined}
+        autoComplete="off"
+        placeholder="Find a page or action…"
+        value={q}
+        onChange={(e) => {
+          search(e.target.value);
+          select(0);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") run(i);
+          if (items.length && ["ArrowDown", "ArrowUp"].includes(e.key)) {
+            e.preventDefault();
+            select(
+              (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) %
+                items.length,
+            );
+          }
+        }}
+      />
+      <div id="results" role="listbox" aria-label="Actions">
+        {items.map(([label], j) => (
+          <button
+            key={label}
+            role="option"
+            tabIndex={-1}
+            aria-selected={i === j}
+            id={"item" + j}
+            onClick={() => run(j)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {!items.length && <p>No matching actions</p>}
     </>
   );
 }
