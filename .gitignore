@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.qa/
+.playwright-cli/
+test-results/
+playwright-report/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# Local agent skills
+.agents/skills/
+skills-lock.json
