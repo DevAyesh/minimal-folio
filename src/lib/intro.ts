@@ -14,12 +14,22 @@ export const introConfig = {
 export type IntroMode = keyof typeof introConfig.duration;
 
 export function introMode(
-  _now: Date,
+  now: Date,
   override: string | null,
 ): IntroMode | null {
-  if (process.env.NODE_ENV === "development" && override === "off") return null;
-  return introConfig.enabled ? "standard" : null;
+  if (process.env.NODE_ENV === "development") {
+    if (override === "off") return null;
+    if (override === "standard" || override === "newyear") return override;
+  }
+  if (!introConfig.enabled) return null;
+  const day = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: introConfig.zone,
+  }).format(now);
+  return day >= introConfig.start && day < introConfig.end
+    ? "newyear"
+    : "standard";
 }
+
 export function claimIntro(mode: IntroMode, override: string | null) {
   if (process.env.NODE_ENV === "development" && mode === override) return true;
   const key = "portfolio-intro:" + mode;
