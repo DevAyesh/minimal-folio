@@ -70,9 +70,16 @@ const stored = () => {
 };
 type Tool = "menu" | "search" | "typing" | "tour" | "";
 export function Shell() {
-  const { theme, setTheme, resolvedTheme, systemTheme } = useTheme(),
-    path = usePathname(),
-    router = useRouter();
+  const { theme, setTheme, resolvedTheme, systemTheme } = useTheme();
+  const router = useRouter();
+  const pathname = usePathname();
+  // A rewritten request can have a different server pathname. Keep the
+  // active link and fireworks boundary out of both initial renders.
+  const path = useSyncExternalStore(
+    noop,
+    () => pathname,
+    () => "",
+  );
   const [tool, open] = useState<Tool>(""),
     [step, go] = useState(0),
     [dismissed, dismiss] = useState(false),
