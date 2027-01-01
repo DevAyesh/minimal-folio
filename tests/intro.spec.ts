@@ -160,3 +160,26 @@ test("visibility events after skip cannot restart the renderer", async ({
   });
   expect(ended).toBe(true);
 });
+
+test("homepage hydrates when the server renders a route-neutral shell", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  // Reproduce the deployed HTML when the server doesn't see "/" as the path.
+  await page.route("/", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace(' aria-current="location"', "")
+      .replace(/<\/header>.*?<main /s, "</header><main ");
+    await route.fulfill({ response, body });
+  });
+  await page.goto("/");
+  await expect(page.locator('aside a[aria-current="location"]')).toHaveText(
+    "home",
+  );
+  expect(errors).toEqual([]);
+  await expect(
+    page.getByRole("dialog", { name: "Portfolio intro" }),
+  ).toBeVisible();
+});
